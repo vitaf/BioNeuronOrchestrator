@@ -1,0 +1,14 @@
+{
+    "orchestrator_url": "http://127.0.0.1:8090",
+    "node_key_path": "/etc/biocore/node_key",
+    "core_daemon_path": "/opt/mindcopy/bin/biocore-daemon",
+    "core_config_path": "/etc/biocore/biocore.conf",
+    "bion_cache_dir": "/var/cache/biocore/tasks",
+    "results_dir": "/var/lib/biocore/results",
+    "poll_interval": 10,
+    "heartbeat_period": 30,
+    "max_cpu_load": 0.9,
+    "max_gpu_temp": 85,
+    "volunteer_name": "",
+    "_comment": "volunteer_name appears on the public leaderboard. Leave empty to stay anonymous."
+}

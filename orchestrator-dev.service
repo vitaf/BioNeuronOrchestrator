@@ -1,0 +1,21 @@
+[Unit]
+Description=MindCopy Orchestrator (dev mode — in-memory DB)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/mindcopy/bin/orchestrator-server /etc/biocore/orchestrator.conf
+# Конфиг по умолчанию использует SQLite (локальная БД, персистентность).
+# Для MySQL-кластера: изменить db_backend на "mysql" в конфиге.
+Restart=on-failure
+RestartSec=5
+User=mindcopy
+Group=mindcopy
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/biocore/orchestrator /var/log
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

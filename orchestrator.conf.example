@@ -1,0 +1,35 @@
+{
+    "bind_host": "127.0.0.1",
+    "bind_port": 8090,
+    "_comment_web": "Dashboard and leaderboard served on bind_port. web_root for static files (style.css, etc.)",
+    "web_root": "/opt/mindcopy/share/orchestrator-web",
+
+    "_comment_db": "Database backend: 'sqlite' (default, no dependencies) or 'mysql' (production cluster)",
+    "db_backend": "sqlite",
+    "db_path": "/var/lib/biocore/orchestrator/orchestrator.db",
+
+    "_comment_mysql": "MySQL settings (used only when db_backend=mysql)",
+    "db_host": "127.0.0.1",
+    "db_port": 3306,
+    "db_name": "mindcopy_orchestrator",
+    "db_user": "mindcopy_orch",
+    "db_password": "",
+
+    "data_dir": "/var/lib/biocore/orchestrator",
+
+    "log_file": "/var/log/orchestrator.log",
+    "log_max_size_mb": 10,
+    "log_max_files": 5,
+
+    "max_queue_size": 10000,
+    "default_timeout": 3600,
+    "max_retries": 3,
+    "result_ttl_days": 30,
+    "heartbeat_timeout": 90,
+
+    "_comment_tls": "TLS/HTTPS (optional, recommended for production)",
+    "tls_enabled": false,
+    "_comment_tls_gen": "Generate self-signed cert: openssl req -x509 -newkey rsa:4096 -keyout privkey.pem -out fullchain.pem -days 365 -nodes -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'",
+    "tls_cert_file": "/etc/biocore/tls/fullchain.pem",
+    "tls_key_file": "/etc/biocore/tls/privkey.pem"
+}

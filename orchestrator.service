@@ -1,0 +1,26 @@
+[Unit]
+Description=MindCopy Orchestrator - Distributed Computing Scheduler
+Documentation=https://develop.mindcopy.ru
+After=network.target mysql.service mariadb.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+ExecStart=/opt/mindcopy/bin/orchestrator-server /etc/biocore/orchestrator.conf
+Restart=on-failure
+RestartSec=5
+User=mindcopy
+Group=mindcopy
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=orchestrator
+
+# Безопасность
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/biocore/orchestrator /var/log
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

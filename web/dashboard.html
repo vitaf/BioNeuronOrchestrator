@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindCopy Orchestrator — Dashboard</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --border: #30363d;
+    --text: #c9d1d9; --dim: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --orange: #d2991d; --red: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', monospace;
+         background: var(--bg); color: var(--text); padding: 24px; }
+  h1 { color: var(--accent); margin-bottom: 8px; }
+  h2 { margin: 20px 0 10px; font-size: 1.2em; }
+  .card { background: var(--card); border: 1px solid var(--border);
+          border-radius: 8px; padding: 16px; margin: 12px 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stat { font-size: 2em; font-weight: bold; }
+  .stat-label { color: var(--dim); font-size: 0.85em; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--dim); font-weight: 600; font-size: 0.85em; }
+  .status-pending  { color: var(--dim); }
+  .status-claimed  { color: var(--orange); }
+  .status-running  { color: var(--accent); }
+  .status-done     { color: var(--green); }
+  .status-failed   { color: var(--red); }
+  .node-online  { color: var(--green); }
+  .node-offline { color: var(--dim); }
+  .node-busy    { color: var(--orange); }
+  button { background: var(--accent); color: #fff; border: none;
+           padding: 6px 16px; border-radius: 4px; cursor: pointer; }
+  button:hover { opacity: 0.9; }
+  .refresh { float: right; font-size: 0.85em; color: var(--dim); }
+</style>
+</head>
+<body>
+<h1>MindCopy Orchestrator</h1>
+<p style="color:var(--dim)">Distributed Computing Dashboard</p>
+
+<div class="grid">
+  <div class="card">
+    <div class="stat" id="pending_tasks">--</div>
+    <div class="stat-label">Pending Tasks</div>
+  </div>
+  <div class="card">
+    <div class="stat" id="online_nodes">--</div>
+    <div class="stat-label">Online Nodes</div>
+  </div>
+  <div class="card">
+    <div class="stat" id="completed_today">--</div>
+    <div class="stat-label">Completed Today</div>
+  </div>
+  <div class="card">
+    <div class="stat" id="uptime">--</div>
+    <div class="stat-label">Uptime</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Active Tasks <span class="refresh" id="task_refresh"></span></h2>
+  <table>
+    <thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Progress</th><th>Created</th></tr></thead>
+    <tbody id="task_table"><tr><td colspan="5">Loading...</td></tr></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Compute Nodes <span class="refresh" id="node_refresh"></span></h2>
+  <table>
+    <thead><tr><th>Node</th><th>Type</th><th>Status</th><th>GPUs</th><th>Last Seen</th></tr></thead>
+    <tbody id="node_table"><tr><td colspan="5">Loading...</td></tr></tbody>
+  </table>
+</div>
+
+<script>
+const API = '/api/v1';
+
+async function loadDashboard() {
+  try {
+    const [tasksRes, nodesRes] = await Promise.all([
+      fetch(API + '/task/status/0'),
+      fetch(API + '/node/list')
+    ]);
+    // Dashboard is static; actual data comes from API calls
+    // For now, show placeholder with auto-refresh hint
+    document.getElementById('pending_tasks').textContent = '--';
+    document.getElementById('online_nodes').textContent = '--';
+    document.getElementById('completed_today').textContent = '--';
+    document.getElementById('uptime').textContent = '--';
+    document.getElementById('task_refresh').textContent = 'Auto-refresh: 30s';
+    document.getElementById('node_refresh').textContent = 'Auto-refresh: 30s';
+  } catch(e) {
+    console.error('Dashboard update failed:', e);
+  }
+}
+
+loadDashboard();
+setInterval(loadDashboard, 30000);
+</script>
+</body>
+</html>

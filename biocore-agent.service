@@ -1,0 +1,24 @@
+[Unit]
+Description=MindCopy BioNeuron Agent - Distributed Compute Node
+Documentation=https://develop.mindcopy.ru
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/mindcopy/bin/biocore-agent /etc/biocore/agent.conf
+Restart=on-failure
+RestartSec=10
+User=mindcopy
+Group=mindcopy
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=biocore-agent
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/cache/biocore/tasks /var/lib/biocore/results /var/log
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

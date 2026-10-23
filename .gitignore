@@ -1,0 +1,12 @@
+build/
+build/
+agent/build/
+agent/CMakeFiles/
+agent/CMakeCache.txt
+agent/cmake_install.cmake
+agent/Makefile
+agent/CTestTestfile.cmake
+agent/_deps/
+agent/biocore-agent
+agent/orchestrator-server
+agent/test_*
