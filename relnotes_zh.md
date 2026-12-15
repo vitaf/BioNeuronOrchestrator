@@ -1,5 +1,10 @@
 # BioNeuronOrchestrator — 发布说明
 
+## 变更 (2026-10-13 — 2026-12-15) — #99 移除 CUDA 环境变量
+- 移除 CUDA_VISIBLE_DEVICES/ONEAPI_DEVICE_SELECTOR（设备选择通过运行时，而非环境变量）。
+
+
+
 ## v0.4.2 (2026-07-01) — GPU 修复 + TLS + Agent Skills
 - **GPU 解析修复**：`jsonGetRaw(body, "gpu_devices")` — 与请求体中的 hostname/volunteer_name 隔离
 - **通过 lspci 获取 GPU 名称**：`lspci -s PCI_ADDR -mm` → 可读名称（CoffeeLake-H GT2、NVIDIA GeForce GTX 1650 Ti）

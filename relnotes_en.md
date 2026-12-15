@@ -1,5 +1,10 @@
 # BioNeuronOrchestrator — Release Notes
 
+## Changes (2026-10-13 — 2026-12-15) — #99 CUDA env-var removal
+- Removed CUDA_VISIBLE_DEVICES/ONEAPI_DEVICE_SELECTOR (device selection via runtime, not env).
+
+
+
 ## v0.4.2 (2026-07-01) — GPU fixes + TLS + Agent Skills
 - **GPU parsing fix**: `jsonGetRaw(body, "gpu_devices")` — isolation from hostname/volunteer_name in the request body
 - **GPU names via lspci**: `lspci -s PCI_ADDR -mm` → readable names (CoffeeLake-H GT2, NVIDIA GeForce GTX 1650 Ti)
