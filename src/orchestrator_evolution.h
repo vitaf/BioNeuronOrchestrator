@@ -10,6 +10,7 @@
 #include <string>
 #include <random>
 #include <functional>
+#include <limits>
 
 struct Genome {
     std::vector<float> genes;
@@ -39,6 +40,8 @@ public:
     std::string genomeToJson(const Genome& g) const;
     uint32_t dispatchGeneration(std::function<bool(const std::string& params_json, uint32_t& sub_job_id)> createSubJob);
     bool converged() const { return stalled_generations_ >= 10; }
+    // Re-seed the RNG for reproducible runs (default seed: std::random_device).
+    void seedRng(uint32_t seed) { rng_.seed(seed); }
 
 private:
     IDatabase& db_;
@@ -55,7 +58,7 @@ private:
     uint32_t current_gen_ = 0;
     Genome best_genome_;
     uint32_t stalled_generations_ = 0;
-    float prev_best_fitness_ = -1e9f;
+    float prev_best_fitness_ = -std::numeric_limits<float>::infinity();
 
     std::mt19937 rng_;
 
