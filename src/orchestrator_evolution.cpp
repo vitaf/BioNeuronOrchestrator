@@ -6,11 +6,13 @@
 #include "common/orch_log.h"
 #include <algorithm>
 #include <sstream>
-#include <ctime>
 #include <cmath>
 
 EvolutionEngine::EvolutionEngine(IDatabase& db, uint32_t task_id)
-    : db_(db), task_id_(task_id), rng_((uint32_t)time(nullptr)) {}
+    : db_(db), task_id_(task_id), rng_(std::random_device{}()) {
+    // No best genome yet: any finite fitness (including negative) must win.
+    best_genome_.fitness = -std::numeric_limits<float>::infinity();
+}
 
 void EvolutionEngine::configure(const orch::EvolutionConfig& cfg,
                                  const std::vector<std::string>& gene_names,
@@ -52,6 +54,9 @@ void EvolutionEngine::initPopulation() {
 
 void EvolutionEngine::submitFitness(uint32_t genome_index, float fitness, uint32_t sub_job_id) {
     if (genome_index >= population_.size()) return;
+    // NaN breaks the strict weak ordering required by std::sort (UB) and every
+    // fitness comparison below: treat it as the worst possible result.
+    if (std::isnan(fitness)) fitness = -std::numeric_limits<float>::infinity();
     population_[genome_index].fitness = fitness;
     population_[genome_index].sub_job_id = sub_job_id;
     population_[genome_index].evaluated = true;
@@ -77,7 +82,10 @@ bool EvolutionEngine::advanceGeneration() {
     }
 
     // Проверка сходимости
-    if (current_best <= prev_best_fitness_ * 1.0001f) {
+    // Relative 1e-4 improvement threshold, valid for any sign of fitness
+    // (prev * 1.0001 lowered the threshold when prev < 0).
+    if (std::isfinite(prev_best_fitness_) &&
+        current_best <= prev_best_fitness_ + std::fabs(prev_best_fitness_) * 1e-4f) {
         stalled_generations_++;
     } else {
         stalled_generations_ = 0;

@@ -9,6 +9,10 @@
 #include "common/orch_types.h"
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <vector>
 
 TEST_CASE("Evolution: init population", "[evolution]") {
     MockDatabase db;
@@ -175,6 +179,139 @@ TEST_CASE("Evolution: genome to JSON format", "[evolution]") {
     std::string json = engine.genomeToJson(tg);
     REQUIRE(json.find("g_Na") != std::string::npos);
     REQUIRE(json.find("36") != std::string::npos);
+}
+
+// -- Negative fitness, NaN safety and RNG seeding --
+
+namespace {
+
+struct EvoFixture {
+    MockDatabase db;
+    uint32_t tid = 0;
+    orch::EvolutionConfig cfg{};
+
+    EvoFixture() {
+        db.connect("", "", "", "");
+        orch::TaskParams tp; tp.task_type=orch::JOB_EVOLUTION; tp.priority=0; tp.redundancy=1; tp.timeout_s=3600;
+        db.createTask(tp, "{}", "url", 0, tid);
+        memset(&cfg, 0, sizeof(cfg));
+        cfg.population_size = 10;
+        cfg.generations = 100;
+        cfg.mutation_rate = 0.0f;
+        cfg.crossover_rate = 0.0f;
+        cfg.tournament_size = 2;
+        cfg.elite_fraction = 0.2f;
+    }
+
+    void setup(EvolutionEngine& engine) {
+        std::vector<std::string> names = {"g0", "g1", "g2"};
+        std::vector<float> mins = {0.0f, 0.0f, 0.0f}, maxs = {1.0f, 1.0f, 1.0f};
+        engine.configure(cfg, names, mins, maxs, "url", 100);
+        engine.initPopulation();
+    }
+
+    // Submit `best` for genome 0 and progressively worse values for the rest.
+    bool runGeneration(EvolutionEngine& engine, float best) {
+        for (uint32_t i = 0; i < cfg.population_size; i++)
+            engine.submitFitness(i, best - 10.0f * (float)i, i + 1);
+        REQUIRE(engine.generationComplete());
+        return engine.advanceGeneration();
+    }
+};
+
+std::vector<std::string> populationJson(EvolutionEngine& engine) {
+    std::vector<std::string> out;
+    engine.dispatchGeneration([&out](const std::string& params, uint32_t& sub_job_id) {
+        out.push_back(params);
+        sub_job_id = (uint32_t)out.size();
+        return true;
+    });
+    return out;
+}
+
+}  // namespace
+
+TEST_CASE("Evolution: negative fitness updates best genome", "[evolution][negative]") {
+    EvoFixture f;
+    EvolutionEngine engine(f.db, f.tid);
+    f.setup(engine);
+
+    REQUIRE(f.runGeneration(engine, -100.0f));
+    REQUIRE(engine.bestGenome().fitness == -100.0f);
+
+    // -100 -> -99.5 is a real improvement: best genome must follow it.
+    REQUIRE(f.runGeneration(engine, -99.5f));
+    REQUIRE(engine.bestGenome().fitness == -99.5f);
+    REQUIRE(engine.converged() == false);
+}
+
+TEST_CASE("Evolution: negative fitness stagnation converges", "[evolution][negative]") {
+    EvoFixture f;
+    EvolutionEngine engine(f.db, f.tid);
+    f.setup(engine);
+
+    REQUIRE(f.runGeneration(engine, -100.0f));
+    // -100 -> -100.005 is not an improvement: 10 such generations converge.
+    bool cont = true;
+    int gens = 0;
+    while (cont && gens < 20) {
+        cont = f.runGeneration(engine, -100.005f);
+        gens++;
+    }
+    REQUIRE(cont == false);
+    REQUIRE(engine.converged());
+    REQUIRE(gens == 10);
+    REQUIRE(engine.bestGenome().fitness == -100.0f);
+}
+
+TEST_CASE("Evolution: positive fitness progress is not stagnation", "[evolution][negative]") {
+    EvoFixture f;
+    EvolutionEngine engine(f.db, f.tid);
+    f.setup(engine);
+
+    float best = 100.0f;
+    for (int gen = 0; gen < 15; gen++) {
+        REQUIRE(f.runGeneration(engine, best));
+        best *= 1.01f;  // 1% per generation >> 1e-4 threshold
+    }
+    REQUIRE(engine.converged() == false);
+}
+
+TEST_CASE("Evolution: NaN fitness is ranked last, best stays finite", "[evolution][nan]") {
+    EvoFixture f;
+    EvolutionEngine engine(f.db, f.tid);
+    f.setup(engine);
+
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    engine.submitFitness(0, nan, 1);
+    for (uint32_t i = 1; i < f.cfg.population_size; i++)
+        engine.submitFitness(i, (float)i, i + 1);
+    engine.submitFitness(5, nan, 6);
+    REQUIRE(engine.generationComplete());
+    REQUIRE(engine.advanceGeneration());
+
+    REQUIRE(std::isfinite(engine.bestGenome().fitness));
+    REQUIRE(engine.bestGenome().fitness == (float)(f.cfg.population_size - 1));
+}
+
+TEST_CASE("Evolution: engines created together get different RNG streams", "[evolution][rng]") {
+    EvoFixture f;
+    EvolutionEngine a(f.db, f.tid);
+    EvolutionEngine b(f.db, f.tid);
+    f.setup(a);
+    f.setup(b);
+    REQUIRE(populationJson(a) != populationJson(b));
+}
+
+TEST_CASE("Evolution: seedRng gives reproducible populations", "[evolution][rng]") {
+    EvoFixture f;
+    EvolutionEngine a(f.db, f.tid);
+    EvolutionEngine b(f.db, f.tid);
+    a.seedRng(12345u);
+    b.seedRng(12345u);
+    f.setup(a);
+    f.setup(b);
+    REQUIRE(populationJson(a) == populationJson(b));
 }
 
 #include "src/orchestrator_screening.h"
