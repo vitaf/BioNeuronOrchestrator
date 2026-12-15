@@ -83,14 +83,8 @@ bool AgentExecutor::executeTask(uint32_t task_id, const std::string& bion_path,
     }
 
     if (child_pid_ == 0) {
-        // Дочерний процесс: установка GPU-специфичных переменных окружения
+        // Дочерний процесс: глобальный device_index (acpp generic SSCP выбирает бэкенд рантаймом)
         if (gpu_device_index >= 0) {
-            if (backend_type == "cuda") {
-                setenv("CUDA_VISIBLE_DEVICES", std::to_string(gpu_device_index).c_str(), 1);
-            } else if (backend_type == "intel") {
-                setenv("ONEAPI_DEVICE_SELECTOR",
-                       ("level_zero:gpu." + std::to_string(gpu_device_index)).c_str(), 1);
-            }
             setenv("BIOCORE_GPU_DEVICE", std::to_string(gpu_device_index).c_str(), 1);
         }
         execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)nullptr);
